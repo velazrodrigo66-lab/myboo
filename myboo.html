@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Contigo Siempre</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&display=swap" rel="stylesheet">
+<style>
+    body { margin: 0; background: #fdfaf6; font-family: 'Dancing Script', cursive; color: #5a5a5a; overflow: hidden; height: 100vh; width: 100vw; }
+    #pantalla-inicio { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fdfaf6; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: all 0.8s ease; user-select: none; -webkit-user-select: none; cursor: pointer; }
+    .corazon-latido { font-size: 80px; color: #d9534f; display: inline-block; transform-origin: center; animation: latir 1.2s ease-in-out infinite; cursor: pointer; -webkit-tap-highlight-color: transparent; text-shadow: 0 0 5px rgba(217, 83, 79, 0.1); pointer-events: none; }
+    @keyframes latir { 0% { transform: scale(1); text-shadow: 0 0 5px rgba(217, 83, 79, 0.2); } 50% { transform: scale(1.15); text-shadow: 0 0 20px rgba(255, 107, 129, 0.8), 0 0 35px rgba(255, 107, 129, 0.5); } 100% { transform: scale(1); text-shadow: 0 0 5px rgba(217, 83, 79, 0.2); } }
+    .texto-click { margin-top: 30px; font-size: 24px; color: #333; font-weight: bold; animation: parpadeo 2s infinite; pointer-events: none; }
+    @keyframes parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    #contenedor-principal { opacity: 0; display: none; width: 100%; height: 100%; position: relative; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; transition: opacity 1s ease; }
+    #area-texto { text-align: center; z-index: 10; margin-top: 10px; }
+    #poema { font-size: 26px; min-height: 120px; white-space: pre-wrap; font-weight: 700; line-height: 1.4; }
+    #contador { margin-top: 15px; font-size: 20px; background: rgba(255,255,255,0.7); padding: 10px; border-radius: 10px; display: inline-block; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 10; position: relative; }
+    #tiempo-real { font-size: 24px; color: #d9534f; font-weight: bold; display: block; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    canvas { display: block; margin: 0 auto; max-width: 100%; position: relative; z-index: 1; }
+    
+    /* --- MAGIA DE LOS PÉTALOS QUE CAEN --- */
+    .petalo-cayendo {
+        position: absolute;
+        background-color: #ff6b81;
+        /* Esto le da la forma de pétalo real en lugar de círculo */
+        border-radius: 50% 0 50% 0; 
+        opacity: 0.8;
+        pointer-events: none;
+        z-index: 5;
+        animation: caer linear forwards;
+    }
+    
+    @keyframes caer {
+        0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
+        10% { opacity: 0.9; }
+        50% { transform: translateY(50vh) translateX(30px) rotate(180deg); }
+        100% { transform: translateY(105vh) translateX(-20px) rotate(360deg); opacity: 0; }
+    }
+    /* ------------------------------------- */
+
+    @media (min-width: 768px) { #contenedor-principal { flex-direction: row; align-items: center; justify-content: center; } #area-texto { width: 40%; text-align: left; padding-left: 50px; } canvas { width: 50%; } }
+</style>
+</head>
+<body>
+    <div id="pantalla-inicio">
+        <div class="corazon-latido">❤️</div>
+        <div class="texto-click">Toca el corazón...</div>
+    </div>
+    
+    <div id="contenedor-principal">
+        <div id="area-texto">
+            <div id="poema"></div>
+            <div id="contador">Juntos desde el 22 de Julio...<br><span id="tiempo-real">Calculando...</span></div>
+        </div>
+        <canvas id="lienzo"></canvas>
+    </div>
+
+<script>
+    var fechaInicio = new Date(2025, 6, 22, 0, 0, 0); 
+    var activo = false;
+
+    var inicio = document.getElementById('pantalla-inicio');
+    var principal = document.getElementById('contenedor-principal');
+    var canvas = document.getElementById('lienzo');
+    var ctx = canvas.getContext('2d');
+
+    function arrancar() {
+        if (activo) return;
+        activo = true;
+
+        inicio.style.opacity = '0';
+        inicio.style.transform = 'scale(1.1)'; 
+        
+        setTimeout(function() {
+            inicio.style.display = 'none';
+            principal.style.display = 'flex';
+            
+            setTimeout(function() {
+                principal.style.opacity = '1';
+                ajustarCanvas();
+                iniciarTodo();
+            }, 50);
+        }, 600); 
+    }
+
+    inicio.addEventListener('click', arrancar);
+    inicio.addEventListener('touchstart', function(e) {
+        e.preventDefault();
+        arrancar();
+    }, {passive: false});
+
+    function iniciarTodo() {
+        setInterval(function() {
+            var ahora = new Date();
+            var diff = ahora - fechaInicio;
+            if (diff < 0) { document.getElementById('tiempo-real').innerText = "Pronto..."; return; }
+            var d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            var h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            var s = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            document.getElementById('tiempo-real').innerText = d + " días, " + h.toString().padStart(2, '0') + ":" + m.toString().padStart(2, '0') + ":" + s.toString().padStart(2, '0');
+        }, 1000);
+
+        var frases = ["I'm so happy...", "De lunes a lunes te quiero junto a mí,", "Contigo siempre.", "Yo para siempre quiero estar...", "Uh, my boo ♥"];
+        var i = 0; 
+        var velocidad = 55; 
+        
+        function typeWriter() {
+            if (i < frases.length) {
+                var linea = frases[i]; 
+                var subI = 0;
+                var intervaloLinea = setInterval(function() {
+                    document.getElementById('poema').textContent += linea.charAt(subI);
+                    subI++;
+                    if (subI >= linea.length) {
+                        clearInterval(intervaloLinea);
+                        document.getElementById('poema').textContent += "\n\n";
+                        i++;
+                        setTimeout(typeWriter, 800);
+                    }
+                }, velocidad);
+            }
+        }
+        setTimeout(typeWriter, 500);
+        
+        // Empieza a dibujar el árbol al segundo 1
+        setTimeout(dibujarArbol, 1000);
+        
+        // Arranca la lluvia de pétalos a los 3.5 segundos (cuando el árbol ya está floreciendo)
+        setTimeout(iniciarLluviaPetalos, 3500);
+    }
+
+    // --- FUNCIÓN DE LA LLUVIA DE PÉTALOS ---
+    function iniciarLluviaPetalos() {
+        setInterval(function() {
+            var petalo = document.createElement('div');
+            petalo.classList.add('petalo-cayendo');
+            
+            // Tamaño aleatorio
+            var size = Math.random() * 8 + 6; 
+            petalo.style.width = size + 'px';
+            petalo.style.height = size + 'px';
+            
+            // Posición horizontal aleatoria por toda la pantalla
+            petalo.style.left = Math.random() * 100 + 'vw';
+            petalo.style.top = '-20px';
+            
+            // Mezclamos los tonos de rosa y rojo
+            petalo.style.backgroundColor = Math.random() > 0.5 ? "#ff6b81" : "#ff4757";
+            
+            // Velocidad de caída aleatoria (entre 4 y 8 segundos) para que se vea natural
+            var duracion = Math.random() * 4 + 4; 
+            petalo.style.animationDuration = duracion + 's';
+            
+            document.body.appendChild(petalo);
+            
+            // Limpiamos el pétalo cuando sale de la pantalla para que no se trabe el dispositivo
+            setTimeout(function() {
+                petalo.remove();
+            }, duracion * 1000);
+        }, 300); // Crea un pétalo nuevo cada 300 milisegundos
+    }
+
+    function ajustarCanvas() {
+        var width = window.innerWidth; 
+        var height = window.innerHeight;
+        if(width < 768) { canvas.width = width * 0.9; canvas.height = height * 0.55; } 
+        else { canvas.width = 500; canvas.height = 600; }
+    }
+
+    function dibujarArbol() {
+        var startX = canvas.width / 2; 
+        var startY = canvas.height * 0.95; 
+        var longitud = canvas.height * 0.22; 
+        rama(startX, startY, longitud, 0, 12);
+    }
+
+    function rama(x, y, len, angulo, ancho) {
+        ctx.beginPath(); 
+        ctx.save();
+        ctx.strokeStyle = "rgba(139, 69, 19, 0.8)"; 
+        ctx.lineWidth = ancho; 
+        ctx.lineCap = "round"; 
+        ctx.translate(x, y); 
+        ctx.rotate(angulo * Math.PI / 180); 
+        ctx.moveTo(0, 0);
+        
+        ctx.lineTo(0, -len); 
+        ctx.stroke();
+
+        if (len < 12) {
+            ctx.fillStyle = Math.random() > 0.5 ? "#ff6b81" : "#ff4757"; 
+            ctx.beginPath();
+            var radio = Math.random() * 5 + 3; 
+            ctx.arc(0, -len, radio, 0, Math.PI * 2);
+            ctx.fill(); 
+            ctx.restore(); 
+            return;
+        }
+        ctx.restore();
+
+        if (len > 3) {
+            setTimeout(function() {
+                var newX = x + len * Math.sin(angulo * Math.PI / 180);
+                var newY = y - len * Math.cos(angulo * Math.PI / 180);
+                
+                var anguloRama1 = angulo - (Math.random() * 25 + 15); 
+                var anguloRama2 = angulo + (Math.random() * 25 + 15);
+                
+                rama(newX, newY, len * 0.75, anguloRama1, ancho * 0.7);
+                rama(newX, newY, len * 0.75, anguloRama2, ancho * 0.7);
+                
+                if(Math.random() > 0.7 && len > 20) { 
+                    rama(newX, newY, len * 0.6, angulo + (Math.random()*10-5), ancho * 0.6); 
+                }
+            }, Math.random() * 150 + 50); 
+        }
+    }
+
+    var resizeTimeout;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(function() {
+            if(activo) { 
+                ajustarCanvas(); 
+                ctx.clearRect(0,0,canvas.width, canvas.height); 
+                dibujarArbol(); 
+            }
+        }, 250);
+    });
+</script>
+</body>
+</html>
